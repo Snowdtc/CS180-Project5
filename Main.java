@@ -34,8 +34,11 @@ public class Main {
             frame.setLocationRelativeTo(null);
             frame.setResizable(false);
 
+            // Initialize the game logic (holds maze data)
+            GameLogic logic = new GameLogic();
+
             // Initialize and add the GamePanel
-            GamePanel panel = new GamePanel();
+            GamePanel panel = new GamePanel(logic);
             frame.add(panel);
 
             // Make the window visible
