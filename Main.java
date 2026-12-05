@@ -30,9 +30,6 @@ public class Main {
             // Initialize the JFrame
             JFrame frame = new JFrame(GAME_TITLE);
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setSize(SCREEN_WIDTH, SCREEN_HEIGHT);
-            frame.setLocationRelativeTo(null);
-            frame.setResizable(false);
 
             // Initialize the game logic (holds maze data)
             GameLogic logic = new GameLogic();
@@ -40,6 +37,11 @@ public class Main {
             // Initialize and add the GamePanel
             GamePanel panel = new GamePanel(logic);
             frame.add(panel);
+
+            // Size the window to fit the panel exactly (prevents clipping)
+            frame.pack();
+            frame.setLocationRelativeTo(null);
+            frame.setResizable(false);
 
             // Make the window visible
             frame.setVisible(true);

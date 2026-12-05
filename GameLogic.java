@@ -30,8 +30,15 @@ public class GameLogic {
     // The maze grid
     private int[][] maze;
 
+    // Current player position (row and column)
+    private int playerRow;
+    private int playerCol;
+
     // Constructor builds the maze
     public GameLogic() {
+        // Place the player at the start
+        playerRow = START_ROW;
+        playerCol = START_COL;
         maze = new int[][] {
             {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
             {1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
@@ -69,5 +76,33 @@ public class GameLogic {
     // Returns the tile size in pixels
     public int getTileSize() {
         return TILE_SIZE;
+    }
+
+    // Returns the player's current row
+    public int getPlayerRow() {
+        return playerRow;
+    }
+
+    // Returns the player's current column
+    public int getPlayerCol() {
+        return playerCol;
+    }
+
+    /*
+     * Moves the player by one tile in the given direction.
+     * dRow and dCol are the row/column changes (for example, -1, 0, or 1).
+     * The move is ignored if it would hit a wall or leave the maze.
+     */
+    public void movePlayer(int dRow, int dCol) {
+        int newRow = playerRow + dRow;
+        int newCol = playerCol + dCol;
+
+        // Check the new position is inside the maze and not a wall
+        if (newRow >= 0 && newRow < ROWS && newCol >= 0 && newCol < COLS) {
+            if (maze[newRow][newCol] == PATH) {
+                playerRow = newRow;
+                playerCol = newCol;
+            }
+        }
     }
 }
