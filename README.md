@@ -1,18 +1,63 @@
-## Getting Started
+# Maze Adventure
 
-Welcome to the VS Code Java world. Here is a guideline to help you get started to write Java code in Visual Studio Code.
+## Description
 
-## Folder Structure
+Maze Adventure is a 2D Java Swing game being developed for Purdue University's CS180 Project 5.
 
-The workspace contains two folders by default, where:
+The planned objective is to navigate through mazes, collect items, avoid enemies, and reach the exit.
 
-- `src`: the folder to maintain sources
-- `lib`: the folder to maintain dependencies
+## Current Features
 
-Meanwhile, the compiled output files will be generated in the `bin` folder by default.
+- Java Swing game window
+- Maze displayed using a two-dimensional integer array
+- Separate classes for game logic and graphical rendering
+- Brown and tan maze design
 
-> If you want to customize the folder structure, open `.vscode/settings.json` and update the related settings there.
+## Planned Features
 
-## Dependency Management
+- Arrow-key movement
+- Wall collision detection
+- Collectible coins and keys
+- Two types of enemies
+- Score and lives
+- Three levels
+- Win and lose conditions
+- Restart functionality
+- Undo movement
+- Character animation
 
-The `JAVA PROJECTS` view allows you to manage your dependencies. More details can be found [here](https://github.com/microsoft/vscode-java-dependency#manage-dependencies).
+## Requirements
+
+- Java JDK 25 or compatible newer version
+
+## Compiling
+
+Run the following command in the project folder:
+
+```bash
+javac Main.java GamePanel.java GameLogic.java
+```
+
+## Running
+
+```bash
+java Main
+```
+
+## Project Files
+
+- Main.java: Creates and displays the game window.
+- GamePanel.java: Handles graphical rendering.
+- GameLogic.java: Stores the maze and game logic.
+- DECISIONS.md: Documents the development process.
+- REFLECTION.md: Contains the final project reflection.
+
+## Artwork
+
+Planned artwork source: Kenney Tiny Dungeon.
+
+https://kenney.nl/assets/tiny-dungeon
+
+## Development Status
+
+This project is currently under development.
