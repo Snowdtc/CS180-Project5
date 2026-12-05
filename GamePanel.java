@@ -9,7 +9,8 @@ import javax.imageio.ImageIO;
 /**
  * GamePanel class
  * The main drawing surface for the maze adventure game.
- * Draws the maze and the player, and handles arrow-key movement.
+ * Draws the status bar, the maze, the coins, the key, the exit door and
+ * the player, and handles arrow-key movement.
  *
  * @author Purdue CS
  * @version April 10, 2026
@@ -19,6 +20,8 @@ public class GamePanel extends JPanel {
     // Colors for drawing
     private static final Color WALL_COLOR = Color.decode("#4a2c17");
     private static final Color PATH_COLOR = Color.decode("#d4b896");
+    private static final Color BAR_COLOR = Color.decode("#222222");
+    private static final Color BAR_TEXT_COLOR = Color.WHITE;
 
     // Sprite sheet layout for player.png (6 columns x 7 rows of 40x64 frames)
     private static final int FRAME_WIDTH = 40;
@@ -27,11 +30,19 @@ public class GamePanel extends JPanel {
     private static final int FRAME_COL_A = 0;     // first walking frame
     private static final int FRAME_COL_B = 1;     // second walking frame
 
+    // Height (in pixels) of the status bar drawn above the maze
+    private static final int STATUS_BAR_HEIGHT = 40;
+
     // Reference to the game logic (holds maze and player data)
     private GameLogic logic;
 
     // The loaded sprite sheet image (read once)
     private BufferedImage playerSheet;
+
+    // The item images (each read once)
+    private BufferedImage coinImage;
+    private BufferedImage keyImage;
+    private BufferedImage doorImage;
 
     // Which walking frame to show right now (0 or 1)
     private int animFrame = 0;
@@ -40,10 +51,15 @@ public class GamePanel extends JPanel {
     public GamePanel(GameLogic logic) {
         this.logic = logic;
         setBackground(Color.BLACK);
-        setPreferredSize(new Dimension(Main.SCREEN_WIDTH, Main.SCREEN_HEIGHT));
 
-        // Load the player sprite sheet once when the panel is created
+        // Make the panel one status-bar taller than the maze so the maze
+        // is never clipped by the bar drawn on top of it.
+        setPreferredSize(new Dimension(Main.SCREEN_WIDTH,
+                Main.SCREEN_HEIGHT + STATUS_BAR_HEIGHT));
+
+        // Load the player sprite sheet and the item images once
         loadPlayerImage();
+        loadItemImages();
 
         // Allow this panel to receive keyboard input
         setFocusable(true);
@@ -67,6 +83,27 @@ public class GamePanel extends JPanel {
         } catch (Exception e) {
             System.out.println("Could not load player.png: " + e.getMessage());
             playerSheet = null;
+        }
+    }
+
+    /*
+     * Reads the coin, key and door images once when the panel is created.
+     */
+    private void loadItemImages() {
+        coinImage = loadImageFile("coin.png");
+        keyImage = loadImageFile("key.png");
+        doorImage = loadImageFile("door.png");
+    }
+
+    /*
+     * Helper that loads one image file and returns null if it fails.
+     */
+    private BufferedImage loadImageFile(String fileName) {
+        try {
+            return ImageIO.read(new File(fileName));
+        } catch (Exception e) {
+            System.out.println("Could not load " + fileName + ": " + e.getMessage());
+            return null;
         }
     }
 
@@ -99,20 +136,24 @@ public class GamePanel extends JPanel {
         repaint();
     }
 
-    // Paints the maze and the player
+    // Paints the status bar, the maze, the items and the player
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
+
+        // Draw the status bar first (it sits at the top, above the maze)
+        drawStatusBar(g);
 
         int tileSize = logic.getTileSize();
         int rows = logic.getRows();
         int cols = logic.getCols();
 
-        // Loop through each cell and draw walls or paths
+        // Loop through each cell and draw walls or paths, shifted down by
+        // the height of the status bar.
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 int x = c * tileSize;
-                int y = r * tileSize;
+                int y = r * tileSize + STATUS_BAR_HEIGHT;
 
                 if (logic.getTile(r, c) == GameLogic.WALL) {
                     g.setColor(WALL_COLOR);
@@ -123,8 +164,75 @@ public class GamePanel extends JPanel {
             }
         }
 
-        // Draw the adventurer on top of the maze
+        // Draw the exit door on its tile
+        drawItem(g, doorImage, logic.getExitRow(), logic.getExitCol(), tileSize);
+
+        // Draw every coin that is still active
+        for (int i = 0; i < logic.getCoinCount(); i++) {
+            if (logic.isCoinActive(i)) {
+                drawItem(g, coinImage, logic.getCoinRow(i), logic.getCoinCol(i), tileSize);
+            }
+        }
+
+        // Draw the key if it has not been collected yet
+        if (!logic.isKeyCollected()) {
+            drawItem(g, keyImage, logic.getKeyRow(), logic.getKeyCol(), tileSize);
+        }
+
+        // Draw the adventurer on top of everything
         drawPlayer(g, tileSize);
+    }
+
+    /*
+     * Draws the score and key status in the bar across the top of the panel.
+     * Also shows a short message when the level is finished.
+     */
+    private void drawStatusBar(Graphics g) {
+        // Bar background
+        g.setColor(BAR_COLOR);
+        g.fillRect(0, 0, getWidth(), STATUS_BAR_HEIGHT);
+
+        // Score and key text
+        g.setColor(BAR_TEXT_COLOR);
+        g.setFont(new Font("SansSerif", Font.BOLD, 18));
+
+        String scoreText = "Score: " + logic.getScore();
+        String keyText = logic.isKeyCollected() ? "Key: collected" : "Key: not found";
+        g.drawString(scoreText, 10, 26);
+        g.drawString(keyText, 200, 26);
+
+        // Completion message on the right side
+        if (logic.isLevelComplete()) {
+            g.setColor(Color.GREEN);
+            g.drawString("LEVEL COMPLETE!", 560, 26);
+        }
+    }
+
+    /*
+     * Draws one item image inside the tile at the given row and column.
+     * The image is scaled to fit the square tile while keeping its shape,
+     * and is centered. Does nothing if the image is missing.
+     */
+    private void drawItem(Graphics g, BufferedImage img, int row, int col, int tileSize) {
+        if (img == null) {
+            return;
+        }
+
+        int tileX = col * tileSize;
+        int tileY = row * tileSize + STATUS_BAR_HEIGHT;
+
+        // Figure out the size that fits the whole image inside the tile
+        int iw = img.getWidth();
+        int ih = img.getHeight();
+        double scale = Math.min((double) tileSize / iw, (double) tileSize / ih);
+        int drawW = (int) (iw * scale);
+        int drawH = (int) (ih * scale);
+
+        // Center the image inside the tile
+        int drawX = tileX + (tileSize - drawW) / 2;
+        int drawY = tileY + (tileSize - drawH) / 2;
+
+        g.drawImage(img, drawX, drawY, drawW, drawH, null);
     }
 
     /*
@@ -134,7 +242,7 @@ public class GamePanel extends JPanel {
      */
     private void drawPlayer(Graphics g, int tileSize) {
         int x = logic.getPlayerCol() * tileSize;
-        int y = logic.getPlayerRow() * tileSize;
+        int y = logic.getPlayerRow() * tileSize + STATUS_BAR_HEIGHT;
 
         // Nothing to draw if the image failed to load
         if (playerSheet == null) {
