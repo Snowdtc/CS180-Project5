@@ -3,7 +3,8 @@
  * Stores the maze layout as a 2D integer array.
  * 1 represents a wall, 0 represents an empty path.
  * Also stores the player position, the coins, the key, the exit door,
- * the score and the win condition.
+ * the two enemies (a patrolling slime and a chasing ghost), the score,
+ * the lives and the win / game-over conditions.
  *
  * @author Purdue CS
  * @version April 10, 2026
@@ -32,6 +33,12 @@ public class GameLogic {
     // Points added for each coin collected
     public static final int COIN_POINTS = 10;
 
+    // Number of lives the player starts with
+    public static final int START_LIVES = 3;
+
+    // Number of animation frames in the slime sprite sheet
+    public static final int SLIME_FRAME_COUNT = 3;
+
     // The maze grid
     private int[][] maze;
 
@@ -54,6 +61,29 @@ public class GameLogic {
 
     // Becomes true once the player reaches the exit while holding the key
     private boolean levelComplete;
+
+    // How many lives the player has left
+    private int lives;
+
+    // Becomes true when the player runs out of lives
+    private boolean gameOver;
+
+    // Counts successful player moves so the ghost only moves every second one
+    private int moveCount;
+
+    // Slime: patrols back and forth along one open row (a horizontal corridor)
+    private int slimeStartRow;
+    private int slimeStartCol;
+    private int slimeRow;
+    private int slimeCol;
+    private int slimeDir;          // +1 = move right, -1 = move left
+    private int slimeFrame;        // which animation frame to show (0,1,2)
+
+    // Ghost: chases the player one tile at a time
+    private int ghostStartRow;
+    private int ghostStartCol;
+    private int ghostRow;
+    private int ghostCol;
 
     // Constructor builds the maze
     public GameLogic() {
@@ -91,6 +121,26 @@ public class GameLogic {
         // Start with a score of zero and the level unfinished
         score = 0;
         levelComplete = false;
+
+        // Start with full lives and the game running
+        lives = START_LIVES;
+        gameOver = false;
+        moveCount = 0;
+
+        // The slime patrols back and forth along an open corridor on row 11
+        // (clear tiles between the walls at column 6 and column 16).
+        slimeStartRow = 11;
+        slimeStartCol = 8;
+        slimeRow = slimeStartRow;
+        slimeCol = slimeStartCol;
+        slimeDir = 1;
+        slimeFrame = 0;
+
+        // The ghost starts in an open middle area and chases the player
+        ghostStartRow = 7;
+        ghostStartCol = 9;
+        ghostRow = ghostStartRow;
+        ghostCol = ghostStartCol;
     }
 
     // Returns the tile value at the given row and column
@@ -178,15 +228,52 @@ public class GameLogic {
         return levelComplete;
     }
 
+    // Returns the number of lives the player has left
+    public int getLives() {
+        return lives;
+    }
+
+    // Returns true when the player has run out of lives
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
+    // Returns the slime's current row
+    public int getSlimeRow() {
+        return slimeRow;
+    }
+
+    // Returns the slime's current column
+    public int getSlimeCol() {
+        return slimeCol;
+    }
+
+    // Returns the slime's current animation frame (0, 1 or 2)
+    public int getSlimeFrame() {
+        return slimeFrame;
+    }
+
+    // Returns the ghost's current row
+    public int getGhostRow() {
+        return ghostRow;
+    }
+
+    // Returns the ghost's current column
+    public int getGhostCol() {
+        return ghostCol;
+    }
+
     /*
      * Moves the player by one tile in the given direction.
      * dRow and dCol are the row/column changes (for example, -1, 0, or 1).
-     * The move is ignored if it would hit a wall or leave the maze.
-     * After a successful move, this checks for coins, the key and the exit.
+     * The move is ignored if it would hit a wall or leave the maze, and it is
+     * also ignored once the level is finished or the game is over.
+     * Because the game is turn-based, the enemies only take their turn after
+     * the player has made a successful move.
      */
     public void movePlayer(int dRow, int dCol) {
-        // If the level is already finished, do not move anymore
-        if (levelComplete) {
+        // Once the level is won or the game is over, nothing can move
+        if (levelComplete || gameOver) {
             return;
         }
 
@@ -200,6 +287,29 @@ public class GameLogic {
                 playerCol = newCol;
                 checkPickups();
                 checkExit();
+
+                // If the player just finished the level, stop right here
+                if (levelComplete) {
+                    return;
+                }
+
+                // If the player walked onto an enemy, that is a hit
+                if (collides()) {
+                    handleHit();
+                    return;
+                }
+
+                // Enemies take their turn after a successful player move
+                slimeMove();
+                moveCount = moveCount + 1;
+                if (moveCount % 2 == 0) {
+                    ghostMove();
+                }
+
+                // If an enemy moved onto the player, that is also a hit
+                if (collides()) {
+                    handleHit();
+                }
             }
         }
     }
@@ -231,5 +341,115 @@ public class GameLogic {
         if (playerRow == EXIT_ROW && playerCol == EXIT_COL && keyCollected) {
             levelComplete = true;
         }
+    }
+
+    /*
+     * Moves the slime one tile along its patrol row. If the next tile in the
+     * current direction is a wall (or the edge of the maze), it reverses
+     * direction instead of moving.
+     */
+    private void slimeMove() {
+        int nextCol = slimeCol + slimeDir;
+
+        // See if the tile ahead is a clear path
+        if (nextCol >= 0 && nextCol < COLS && maze[slimeRow][nextCol] == PATH) {
+            slimeCol = nextCol;
+            // Advance the walking animation each time the slime actually moves
+            slimeFrame = (slimeFrame + 1) % SLIME_FRAME_COUNT;
+        } else {
+            // Hit a wall, so turn around and face the other way
+            slimeDir = -slimeDir;
+        }
+    }
+
+    /*
+     * Moves the ghost one tile toward the player. It tries the direction that
+     * closes the bigger gap first, then falls back to the other axis, and it
+     * never walks through a wall. If both ways are blocked it stays put.
+     */
+    private void ghostMove() {
+        int rowGap = playerRow - ghostRow;
+        int colGap = playerCol - ghostCol;
+
+        // Turn the gaps into single-step directions (-1, 0 or +1)
+        int vertStep = 0;
+        if (rowGap > 0) {
+            vertStep = 1;
+        } else if (rowGap < 0) {
+            vertStep = -1;
+        }
+        int horizStep = 0;
+        if (colGap > 0) {
+            horizStep = 1;
+        } else if (colGap < 0) {
+            horizStep = -1;
+        }
+
+        int absRow = Math.abs(rowGap);
+        int absCol = Math.abs(colGap);
+
+        if (absRow >= absCol) {
+            // Prefer the vertical step because the row gap is bigger
+            if (canMove(ghostRow + vertStep, ghostCol)) {
+                ghostRow = ghostRow + vertStep;
+            } else if (canMove(ghostRow, ghostCol + horizStep)) {
+                ghostCol = ghostCol + horizStep;
+            }
+        } else {
+            // Prefer the horizontal step because the column gap is bigger
+            if (canMove(ghostRow, ghostCol + horizStep)) {
+                ghostCol = ghostCol + horizStep;
+            } else if (canMove(ghostRow + vertStep, ghostCol)) {
+                ghostRow = ghostRow + vertStep;
+            }
+        }
+    }
+
+    // Returns true if the given tile is inside the maze and is a clear path
+    private boolean canMove(int row, int col) {
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLS) {
+            return false;
+        }
+        return maze[row][col] == PATH;
+    }
+
+    // Returns true if the player shares a tile with either enemy
+    private boolean collides() {
+        boolean hitSlime = (playerRow == slimeRow && playerCol == slimeCol);
+        boolean hitGhost = (playerRow == ghostRow && playerCol == ghostCol);
+        return hitSlime || hitGhost;
+    }
+
+    /*
+     * Handles a collision: takes away one life and either ends the game (when
+     * lives reach zero) or sends the player and the enemies back to their
+     * starting spots while keeping the coins, key and score.
+     */
+    private void handleHit() {
+        lives = lives - 1;
+
+        if (lives <= 0) {
+            lives = 0;
+            gameOver = true;
+        } else {
+            resetPositions();
+        }
+    }
+
+    /*
+     * Puts the player and both enemies back at their starting tiles. Collected
+     * items, the score and the level state are intentionally left unchanged.
+     */
+    private void resetPositions() {
+        playerRow = START_ROW;
+        playerCol = START_COL;
+
+        slimeRow = slimeStartRow;
+        slimeCol = slimeStartCol;
+        slimeDir = 1;
+        slimeFrame = 0;
+
+        ghostRow = ghostStartRow;
+        ghostCol = ghostStartCol;
     }
 }

@@ -30,6 +30,10 @@ public class GamePanel extends JPanel {
     private static final int FRAME_COL_A = 0;     // first walking frame
     private static final int FRAME_COL_B = 1;     // second walking frame
 
+    // Sprite sheet layout for slime.png (3 frames side by side, each 28 x 32)
+    private static final int SLIME_FRAME_WIDTH = 28;
+    private static final int SLIME_FRAME_HEIGHT = 32;
+
     // Height (in pixels) of the status bar drawn above the maze
     private static final int STATUS_BAR_HEIGHT = 40;
 
@@ -39,10 +43,12 @@ public class GamePanel extends JPanel {
     // The loaded sprite sheet image (read once)
     private BufferedImage playerSheet;
 
-    // The item images (each read once)
+    // The item and enemy images (each read once)
     private BufferedImage coinImage;
     private BufferedImage keyImage;
     private BufferedImage doorImage;
+    private BufferedImage slimeImage;
+    private BufferedImage ghostImage;
 
     // Which walking frame to show right now (0 or 1)
     private int animFrame = 0;
@@ -93,6 +99,8 @@ public class GamePanel extends JPanel {
         coinImage = loadImageFile("coin.png");
         keyImage = loadImageFile("key.png");
         doorImage = loadImageFile("door.png");
+        slimeImage = loadImageFile("slime.png");
+        ghostImage = loadImageFile("ghost.png");
     }
 
     /*
@@ -179,8 +187,39 @@ public class GamePanel extends JPanel {
             drawItem(g, keyImage, logic.getKeyRow(), logic.getKeyCol(), tileSize);
         }
 
+        // Draw the two enemies
+        drawSlime(g, tileSize);
+        drawItem(g, ghostImage, logic.getGhostRow(), logic.getGhostCol(), tileSize);
+
         // Draw the adventurer on top of everything
         drawPlayer(g, tileSize);
+    }
+
+    /*
+     * Draws the slime using one frame from its sprite sheet. The frame chosen
+     * comes from the game logic, so the slime appears to animate as it moves.
+     */
+    private void drawSlime(Graphics g, int tileSize) {
+        if (slimeImage == null) {
+            return;
+        }
+
+        // Pick the current slime frame (0, 1 or 2) from the sheet
+        int frame = logic.getSlimeFrame();
+        int srcX = frame * SLIME_FRAME_WIDTH;
+        BufferedImage part = slimeImage.getSubimage(srcX, 0, SLIME_FRAME_WIDTH, SLIME_FRAME_HEIGHT);
+
+        int tileX = logic.getSlimeCol() * tileSize;
+        int tileY = logic.getSlimeRow() * tileSize + STATUS_BAR_HEIGHT;
+
+        // The slime is wide and short, so fit it to the tile width and center it
+        double scale = (double) tileSize / SLIME_FRAME_WIDTH;
+        int drawW = (int) (SLIME_FRAME_WIDTH * scale);
+        int drawH = (int) (SLIME_FRAME_HEIGHT * scale);
+        int drawX = tileX + (tileSize - drawW) / 2;
+        int drawY = tileY + (tileSize - drawH) / 2;
+
+        g.drawImage(part, drawX, drawY, drawW, drawH, null);
     }
 
     /*
@@ -198,11 +237,16 @@ public class GamePanel extends JPanel {
 
         String scoreText = "Score: " + logic.getScore();
         String keyText = logic.isKeyCollected() ? "Key: collected" : "Key: not found";
+        String livesText = "Lives: " + logic.getLives();
         g.drawString(scoreText, 10, 26);
         g.drawString(keyText, 200, 26);
+        g.drawString(livesText, 420, 26);
 
         // Completion message on the right side
-        if (logic.isLevelComplete()) {
+        if (logic.isGameOver()) {
+            g.setColor(Color.RED);
+            g.drawString("GAME OVER", 560, 26);
+        } else if (logic.isLevelComplete()) {
             g.setColor(Color.GREEN);
             g.drawString("LEVEL COMPLETE!", 560, 26);
         }
