@@ -132,6 +132,11 @@ public class GamePanel extends JPanel {
             logic.movePlayer(0, -1);
         } else if (keyCode == KeyEvent.VK_RIGHT) {
             logic.movePlayer(0, 1);
+        } else if (keyCode == KeyEvent.VK_N) {
+            // N skips forward to the next level (for demonstration)
+            logic.skipLevel();
+            repaint();
+            return;
         }
 
         // Only animate when the player really moved into a new tile
@@ -235,20 +240,22 @@ public class GamePanel extends JPanel {
         g.setColor(BAR_TEXT_COLOR);
         g.setFont(new Font("SansSerif", Font.BOLD, 18));
 
+        String levelText = "Level: " + logic.getLevel() + "/" + logic.getLevelCount();
         String scoreText = "Score: " + logic.getScore();
-        String keyText = logic.isKeyCollected() ? "Key: collected" : "Key: not found";
+        String keyText = logic.isKeyCollected() ? "Key: got it" : "Key: none";
         String livesText = "Lives: " + logic.getLives();
-        g.drawString(scoreText, 10, 26);
-        g.drawString(keyText, 200, 26);
+        g.drawString(levelText, 10, 26);
+        g.drawString(scoreText, 130, 26);
+        g.drawString(keyText, 270, 26);
         g.drawString(livesText, 420, 26);
 
-        // Completion message on the right side
+        // Status message on the right side
         if (logic.isGameOver()) {
             g.setColor(Color.RED);
-            g.drawString("GAME OVER", 560, 26);
-        } else if (logic.isLevelComplete()) {
+            g.drawString("GAME OVER", 600, 26);
+        } else if (logic.isGameWon()) {
             g.setColor(Color.GREEN);
-            g.drawString("LEVEL COMPLETE!", 560, 26);
+            g.drawString("YOU WIN!", 600, 26);
         }
     }
 

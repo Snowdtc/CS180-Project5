@@ -1,10 +1,10 @@
 /**
  * GameLogic class
- * Stores the maze layout as a 2D integer array.
+ * Stores the maze layouts as 2D integer arrays (one per level).
  * 1 represents a wall, 0 represents an empty path.
  * Also stores the player position, the coins, the key, the exit door,
  * the two enemies (a patrolling slime and a chasing ghost), the score,
- * the lives and the win / game-over conditions.
+ * the lives, the current level and the win / game-over conditions.
  *
  * @author Purdue CS
  * @version April 10, 2026
@@ -15,20 +15,16 @@ public class GameLogic {
     public static final int WALL = 1;
     public static final int PATH = 0;
 
-    // Maze dimensions
+    // Maze dimensions (the same for every level)
     public static final int ROWS = 15;
     public static final int COLS = 20;
 
     // Tile size in pixels (800/20 = 40, 600/15 = 40)
     public static final int TILE_SIZE = 40;
 
-    // Start position (top-left area)
+    // Start position (top-left area, used by every level)
     public static final int START_ROW = 1;
     public static final int START_COL = 1;
-
-    // Exit position (bottom-right area)
-    public static final int EXIT_ROW = 13;
-    public static final int EXIT_COL = 18;
 
     // Points added for each coin collected
     public static final int COIN_POINTS = 10;
@@ -39,7 +35,19 @@ public class GameLogic {
     // Number of animation frames in the slime sprite sheet
     public static final int SLIME_FRAME_COUNT = 3;
 
-    // The maze grid
+    // Number of playable levels
+    public static final int NUM_LEVELS = 3;
+
+    // Number of coins per level
+    private static final int COINS_PER_LEVEL = 5;
+
+    // The three maze grids: mazes[level][row][col]
+    private int[][][] mazes;
+
+    // The level the player is on right now (0, 1 or 2)
+    private int currentLevel;
+
+    // The active maze (a reference to mazes[currentLevel])
     private int[][] maze;
 
     // Current player position (row and column)
@@ -51,46 +59,111 @@ public class GameLogic {
     private int[] coinCols;
     private boolean[] coinActive;
 
-    // The single key and whether it has been collected
+    // Where the coins go on each level (coinsRowsByLevel[level][i])
+    private int[][] coinRowsByLevel;
+    private int[][] coinColsByLevel;
+
+    // The single key for the current level and whether it is collected
     private int keyRow;
     private int keyCol;
     private boolean keyCollected;
 
-    // The player's current score
+    // Where the key goes on each level
+    private int[] keyRowByLevel;
+    private int[] keyColByLevel;
+
+    // The exit door for the current level
+    private int exitRow;
+    private int exitCol;
+
+    // Where the exit goes on each level
+    private int[] exitRowByLevel;
+    private int[] exitColByLevel;
+
+    // The player's current score (kept between levels)
     private int score;
 
-    // Becomes true once the player reaches the exit while holding the key
-    private boolean levelComplete;
+    // Becomes true once the player finishes the last level
+    private boolean gameWon;
 
-    // How many lives the player has left
+    // How many lives the player has left (kept between levels)
     private int lives;
 
     // Becomes true when the player runs out of lives
     private boolean gameOver;
 
-    // Counts successful player moves so the ghost only moves every second one
+    // Counts successful player moves so the ghost can move on a schedule
     private int moveCount;
 
     // Slime: patrols back and forth along one open row (a horizontal corridor)
-    private int slimeStartRow;
-    private int slimeStartCol;
     private int slimeRow;
     private int slimeCol;
     private int slimeDir;          // +1 = move right, -1 = move left
     private int slimeFrame;        // which animation frame to show (0,1,2)
 
+    // Where the slime patrols on each level (row and starting column)
+    private int[] slimeRowByLevel;
+    private int[] slimeColByLevel;
+
     // Ghost: chases the player one tile at a time
-    private int ghostStartRow;
-    private int ghostStartCol;
     private int ghostRow;
     private int ghostCol;
 
-    // Constructor builds the maze
+    // Where the ghost starts on each level
+    private int[] ghostRowByLevel;
+    private int[] ghostColByLevel;
+
+    // Constructor builds the mazes and starts the first level
     public GameLogic() {
-        // Place the player at the start
-        playerRow = START_ROW;
-        playerCol = START_COL;
-        maze = new int[][] {
+        buildMazes();
+
+        // Where the coins, key and exit go on each level
+        coinRowsByLevel = new int[][] {
+            {1, 3, 7, 9, 11},     // level 1
+            {1, 3, 5, 9, 11},     // level 2
+            {1, 3, 7, 9, 13}      // level 3
+        };
+        coinColsByLevel = new int[][] {
+            {5, 4, 7, 5, 8},      // level 1
+            {3, 3, 5, 5, 5},      // level 2
+            {2, 1, 2, 7, 12}      // level 3
+        };
+        keyRowByLevel = new int[] {5, 5, 9};
+        keyColByLevel = new int[] {9, 10, 13};
+        exitRowByLevel = new int[] {13, 13, 13};
+        exitColByLevel = new int[] {18, 18, 18};
+
+        // Slime patrol rows and starting columns (open corridors).
+        // On level 2 the slime starts in the short right-hand stub of row 11
+        // (columns 13-16) instead of the long middle corridor, so that the
+        // middle corridor is not a forced-collision gate and the level stays
+        // realistically completable while still dodging the slime.
+        slimeRowByLevel = new int[] {11, 11, 7};
+        slimeColByLevel = new int[] {8, 13, 12};
+
+        // Ghost starting tiles
+        ghostRowByLevel = new int[] {7, 5, 5};
+        ghostColByLevel = new int[] {9, 1, 9};
+
+        // Start with full lives, zero score and the first level
+        score = 0;
+        lives = START_LIVES;
+        gameWon = false;
+        gameOver = false;
+
+        // Put the player, coins, key, exit and enemies for level 1
+        loadLevel(0);
+    }
+
+    /*
+     * Creates the three maze grids. Level 1 is the original maze; levels 2 and
+     * 3 add more walls so the game gets harder.
+     */
+    private void buildMazes() {
+        mazes = new int[NUM_LEVELS][][];
+
+        // Level 1 (the original maze)
+        mazes[0] = new int[][] {
             {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
             {1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
             {1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1},
@@ -108,41 +181,78 @@ public class GameLogic {
             {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
         };
 
-        // Place five coins on reachable path tiles (not the start, exit or key)
-        coinRows = new int[] {1, 3, 7, 9, 11};
-        coinCols = new int[] {5, 4, 7, 5, 8};
-        coinActive = new boolean[] {true, true, true, true, true};
+        // Level 2 (more walls, more winding paths)
+        mazes[1] = new int[][] {
+            {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+            {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1},
+            {1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1},
+            {1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1},
+            {1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1},
+            {1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1},
+            {1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1},
+            {1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1},
+            {1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1},
+            {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1},
+            {1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1},
+            {1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1},
+            {1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1},
+            {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+            {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
+        };
 
-        // Place the key on a reachable path tile
-        keyRow = 5;
-        keyCol = 9;
-        keyCollected = false;
-
-        // Start with a score of zero and the level unfinished
-        score = 0;
-        levelComplete = false;
-
-        // Start with full lives and the game running
-        lives = START_LIVES;
-        gameOver = false;
-        moveCount = 0;
-
-        // The slime patrols back and forth along an open corridor on row 11
-        // (clear tiles between the walls at column 6 and column 16).
-        slimeStartRow = 11;
-        slimeStartCol = 8;
-        slimeRow = slimeStartRow;
-        slimeCol = slimeStartCol;
-        slimeDir = 1;
-        slimeFrame = 0;
-
-        // The ghost starts in an open middle area and chases the player
-        ghostStartRow = 7;
-        ghostStartCol = 9;
-        ghostRow = ghostStartRow;
-        ghostCol = ghostStartCol;
+        // Level 3 (the hardest maze, tightest paths)
+        mazes[2] = new int[][] {
+            {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+            {1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1},
+            {1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1},
+            {1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1},
+            {1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1},
+            {1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1},
+            {1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1},
+            {1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1},
+            {1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1},
+            {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1},
+            {1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1},
+            {1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1},
+            {1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1},
+            {1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+            {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}
+        };
     }
 
+    /*
+     * Loads a level by index. It sets the maze and the positions of the coins,
+     * key, exit and enemies, and resets the player and enemies to their start.
+     * The score and the lives are intentionally left unchanged so they carry
+     * over from one level to the next.
+     */
+    private void loadLevel(int level) {
+        currentLevel = level;
+        maze = mazes[level];
+
+        // Copy this level's coin, key and exit spots into the live arrays
+        coinRows = new int[COINS_PER_LEVEL];
+        coinCols = new int[COINS_PER_LEVEL];
+        coinActive = new boolean[COINS_PER_LEVEL];
+        for (int i = 0; i < COINS_PER_LEVEL; i++) {
+            coinRows[i] = coinRowsByLevel[level][i];
+            coinCols[i] = coinColsByLevel[level][i];
+            coinActive[i] = true;
+        }
+
+        keyRow = keyRowByLevel[level];
+        keyCol = keyColByLevel[level];
+        keyCollected = false;
+
+        exitRow = exitRowByLevel[level];
+        exitCol = exitColByLevel[level];
+
+        // Put the player and both enemies at this level's start spots
+        moveCount = 0;
+        resetPositions();
+    }
+
+    // Returns the maze grid for the current level
     // Returns the tile value at the given row and column
     public int getTile(int row, int col) {
         return maze[row][col];
@@ -173,14 +283,24 @@ public class GameLogic {
         return playerCol;
     }
 
+    // Returns the current level number for display (1, 2 or 3)
+    public int getLevel() {
+        return currentLevel + 1;
+    }
+
+    // Returns the total number of levels
+    public int getLevelCount() {
+        return NUM_LEVELS;
+    }
+
     // Returns the exit row (where the door is drawn)
     public int getExitRow() {
-        return EXIT_ROW;
+        return exitRow;
     }
 
     // Returns the exit column (where the door is drawn)
     public int getExitCol() {
-        return EXIT_COL;
+        return exitCol;
     }
 
     // Returns how many coins are placed in total
@@ -223,9 +343,9 @@ public class GameLogic {
         return score;
     }
 
-    // Returns true once the player finishes the level at the exit
-    public boolean isLevelComplete() {
-        return levelComplete;
+    // Returns true once the player finishes the last level
+    public boolean isGameWon() {
+        return gameWon;
     }
 
     // Returns the number of lives the player has left
@@ -264,16 +384,40 @@ public class GameLogic {
     }
 
     /*
+     * Returns how many player moves pass before the slime moves. It is every
+     * third move on levels 1 and 2, and every second move on level 3 (harder).
+     */
+    private int getSlimeEvery() {
+        if (currentLevel == NUM_LEVELS - 1) {
+            return 2;
+        }
+        return 3;
+    }
+
+    /*
+     * Returns how many player moves pass before the ghost moves. It is every
+     * fourth move on level 1, every third move on level 2, and every second
+     * move on level 3 (harder each level).
+     */
+    private int getGhostEvery() {
+        if (currentLevel == 0) {
+            return 4;
+        } else if (currentLevel == 1) {
+            return 3;
+        }
+        return 2;
+    }
+
+    /*
      * Moves the player by one tile in the given direction.
      * dRow and dCol are the row/column changes (for example, -1, 0, or 1).
      * The move is ignored if it would hit a wall or leave the maze, and it is
-     * also ignored once the level is finished or the game is over.
-     * Because the game is turn-based, the enemies only take their turn after
-     * the player has made a successful move.
+     * also ignored once the game is won or over. Because the game is turn-based,
+     * the enemies only take their turn after a successful player move.
      */
     public void movePlayer(int dRow, int dCol) {
-        // Once the level is won or the game is over, nothing can move
-        if (levelComplete || gameOver) {
+        // Once the game is won or over, nothing can move
+        if (gameWon || gameOver) {
             return;
         }
 
@@ -286,10 +430,10 @@ public class GameLogic {
                 playerRow = newRow;
                 playerCol = newCol;
                 checkPickups();
-                checkExit();
 
-                // If the player just finished the level, stop right here
-                if (levelComplete) {
+                // If reaching the exit finished or advanced the level, the
+                // player has been moved to a new start, so stop this turn here.
+                if (checkExit()) {
                     return;
                 }
 
@@ -299,10 +443,13 @@ public class GameLogic {
                     return;
                 }
 
-                // Enemies take their turn after a successful player move
-                slimeMove();
+                // Enemies take their turn after a successful player move, but
+                // only on their own schedule so the slime and ghost are slower.
                 moveCount = moveCount + 1;
-                if (moveCount % 2 == 0) {
+                if (moveCount % getSlimeEvery() == 0) {
+                    slimeMove();
+                }
+                if (moveCount % getGhostEvery() == 0) {
                     ghostMove();
                 }
 
@@ -311,6 +458,19 @@ public class GameLogic {
                     handleHit();
                 }
             }
+        }
+    }
+
+    /*
+     * Skips forward to the next level (for demonstration). It does nothing on
+     * the last level, and does nothing once the game is won or over.
+     */
+    public void skipLevel() {
+        if (gameWon || gameOver) {
+            return;
+        }
+        if (currentLevel < NUM_LEVELS - 1) {
+            loadLevel(currentLevel + 1);
         }
     }
 
@@ -334,13 +494,26 @@ public class GameLogic {
     }
 
     /*
-     * Checks whether the player reached the exit. The level is only
-     * completed if the key has already been collected.
+     * Checks whether the player reached the exit holding the key. If so it
+     * either loads the next level automatically or wins the game on the last
+     * level. It returns true when the level changed or was won (so the caller
+     * can stop the enemy turn), and false otherwise.
      */
-    private void checkExit() {
-        if (playerRow == EXIT_ROW && playerCol == EXIT_COL && keyCollected) {
-            levelComplete = true;
+    private boolean checkExit() {
+        if (playerRow == exitRow && playerCol == exitCol && keyCollected) {
+            // Reward a legitimately completed level with one extra life,
+            // but never go above the starting maximum.
+            if (lives < START_LIVES) {
+                lives = lives + 1;
+            }
+            if (currentLevel < NUM_LEVELS - 1) {
+                loadLevel(currentLevel + 1);
+            } else {
+                gameWon = true;
+            }
+            return true;
         }
+        return false;
     }
 
     /*
@@ -437,19 +610,19 @@ public class GameLogic {
     }
 
     /*
-     * Puts the player and both enemies back at their starting tiles. Collected
-     * items, the score and the level state are intentionally left unchanged.
+     * Puts the player and both enemies back at their starting tiles for the
+     * current level. Collected items, the score and the lives are left alone.
      */
     private void resetPositions() {
         playerRow = START_ROW;
         playerCol = START_COL;
 
-        slimeRow = slimeStartRow;
-        slimeCol = slimeStartCol;
+        slimeRow = slimeRowByLevel[currentLevel];
+        slimeCol = slimeColByLevel[currentLevel];
         slimeDir = 1;
         slimeFrame = 0;
 
-        ghostRow = ghostStartRow;
-        ghostCol = ghostStartCol;
+        ghostRow = ghostRowByLevel[currentLevel];
+        ghostCol = ghostColByLevel[currentLevel];
     }
 }
