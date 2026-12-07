@@ -92,6 +92,10 @@ public class GameLogic {
     // Becomes true when the player runs out of lives
     private boolean gameOver;
 
+    // Stays false until the player presses ENTER on the title screen. While it
+    // is false no movement or level skipping is allowed.
+    private boolean started;
+
     // Counts successful player moves so the ghost can move on a schedule
     private int moveCount;
 
@@ -145,14 +149,40 @@ public class GameLogic {
         ghostRowByLevel = new int[] {7, 5, 5};
         ghostColByLevel = new int[] {9, 1, 9};
 
-        // Start with full lives, zero score and the first level
+        // Start with full lives, zero score and the first level, but stay on
+        // the title screen until the player presses ENTER.
         score = 0;
         lives = START_LIVES;
         gameWon = false;
         gameOver = false;
+        started = false;
 
         // Put the player, coins, key, exit and enemies for level 1
         loadLevel(0);
+    }
+
+    // Returns true once the player has left the title screen and is playing
+    public boolean isStarted() {
+        return started;
+    }
+
+    // Leaves the title screen and begins play. Does nothing during a run.
+    public void startGame() {
+        started = true;
+    }
+
+    /*
+     * Restarts the whole game from the beginning. It resets the score, lives,
+     * level, coins, key, enemy and player positions, the movement counter and
+     * the win / game-over conditions, then drops straight back into play.
+     */
+    public void restart() {
+        score = 0;
+        lives = START_LIVES;
+        gameWon = false;
+        gameOver = false;
+        loadLevel(0);
+        started = true;
     }
 
     /*
@@ -416,8 +446,8 @@ public class GameLogic {
      * the enemies only take their turn after a successful player move.
      */
     public void movePlayer(int dRow, int dCol) {
-        // Once the game is won or over, nothing can move
-        if (gameWon || gameOver) {
+        // Before the game starts, or once it is won or over, nothing can move
+        if (!started || gameWon || gameOver) {
             return;
         }
 
@@ -466,7 +496,7 @@ public class GameLogic {
      * the last level, and does nothing once the game is won or over.
      */
     public void skipLevel() {
-        if (gameWon || gameOver) {
+        if (!started || gameWon || gameOver) {
             return;
         }
         if (currentLevel < NUM_LEVELS - 1) {

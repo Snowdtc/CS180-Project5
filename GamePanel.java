@@ -121,6 +121,26 @@ public class GamePanel extends JPanel {
      * it switches to the other walking frame, then repaints the panel.
      */
     private void handleKey(int keyCode) {
+        // On the title screen, only ENTER does anything (it starts the game).
+        if (!logic.isStarted()) {
+            if (keyCode == KeyEvent.VK_ENTER) {
+                logic.startGame();
+                animFrame = 0;   // start the walk animation fresh
+                repaint();
+            }
+            return;
+        }
+
+        // On an ending screen, only R does anything (it restarts the game).
+        if (logic.isGameOver() || logic.isGameWon()) {
+            if (keyCode == KeyEvent.VK_R) {
+                logic.restart();
+                animFrame = 0;   // reset the walk animation on a new run
+                repaint();
+            }
+            return;
+        }
+
         int oldRow = logic.getPlayerRow();
         int oldCol = logic.getPlayerCol();
 
@@ -153,6 +173,18 @@ public class GamePanel extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
+
+        // The title screen replaces the maze until the player presses ENTER
+        if (!logic.isStarted()) {
+            drawTitleScreen(g);
+            return;
+        }
+
+        // A full-screen ending message replaces the maze when the run ends
+        if (logic.isGameOver() || logic.isGameWon()) {
+            drawEndScreen(g);
+            return;
+        }
 
         // Draw the status bar first (it sits at the top, above the maze)
         drawStatusBar(g);
@@ -313,5 +345,102 @@ public class GamePanel extends JPanel {
         int drawW = FRAME_WIDTH * tileSize / FRAME_HEIGHT;
         int drawX = x + (tileSize - drawW) / 2;
         g.drawImage(frame, drawX, y, drawW, tileSize, null);
+    }
+
+    /*
+     * Draws the title screen shown before the player presses ENTER. It uses
+     * the same brown/tan theme and shows the character images, the controls,
+     * the objective and a prompt to start.
+     */
+    private void drawTitleScreen(Graphics g) {
+        int w = getWidth();
+        int h = getHeight();
+
+        // Solid brown background
+        g.setColor(WALL_COLOR);
+        g.fillRect(0, 0, w, h);
+
+        // Title text
+        drawCenteredString(g, "Maze Adventure", 70, new Font("SansSerif", Font.BOLD, 44), PATH_COLOR);
+
+        // Show the character images: the adventurer, a slime and the ghost
+        if (playerSheet != null) {
+            BufferedImage hero = playerSheet.getSubimage(FRAME_COL_A * FRAME_WIDTH,
+                    FRAME_ROW * FRAME_HEIGHT, FRAME_WIDTH, FRAME_HEIGHT);
+            drawFitCentered(g, hero, w / 2 - 120, 165, 100);
+        }
+        if (slimeImage != null) {
+            BufferedImage blob = slimeImage.getSubimage(0, 0, SLIME_FRAME_WIDTH, SLIME_FRAME_HEIGHT);
+            drawFitCentered(g, blob, w / 2, 165, 90);
+        }
+        drawFitCentered(g, ghostImage, w / 2 + 120, 165, 100);
+
+        // Instructions and objective
+        Font body = new Font("SansSerif", Font.PLAIN, 20);
+        int line = 250;
+        int gap = 28;
+        drawCenteredString(g, "Arrows move the adventurer", line, body, PATH_COLOR);
+        drawCenteredString(g, "Collect the key, then reach the door", line + gap, body, PATH_COLOR);
+        drawCenteredString(g, "Grab coins (+10 each) and avoid the enemies", line + gap * 2, body, PATH_COLOR);
+        drawCenteredString(g, "You have three lives", line + gap * 3, body, PATH_COLOR);
+        drawCenteredString(g, "Objective: clear all three levels to win", line + gap * 4, body, PATH_COLOR);
+        drawCenteredString(g, "Tip: press N to skip a level", line + gap * 5, body, PATH_COLOR);
+
+        // Start prompt
+        drawCenteredString(g, "Press ENTER to start", 490,
+                new Font("SansSerif", Font.BOLD, 26), Color.WHITE);
+    }
+
+    /*
+     * Draws a full-screen ending message. It shows either GAME OVER or YOU
+     * WIN with the final score and a prompt to press R to restart.
+     */
+    private void drawEndScreen(Graphics g) {
+        int w = getWidth();
+        int h = getHeight();
+
+        // Solid brown background
+        g.setColor(WALL_COLOR);
+        g.fillRect(0, 0, w, h);
+
+        // Heading (win or lose) in the matching color
+        String heading = logic.isGameWon() ? "YOU WIN!" : "GAME OVER";
+        Color headColor = logic.isGameWon() ? Color.GREEN : Color.RED;
+        drawCenteredString(g, heading, 200, new Font("SansSerif", Font.BOLD, 52), headColor);
+
+        // Final score
+        drawCenteredString(g, "Final Score: " + logic.getScore(), 290,
+                new Font("SansSerif", Font.BOLD, 28), PATH_COLOR);
+
+        // Restart prompt
+        drawCenteredString(g, "Press R to play again", 380,
+                new Font("SansSerif", Font.BOLD, 24), Color.WHITE);
+    }
+
+    /*
+     * Draws a string horizontally centered at the given vertical position.
+     */
+    private void drawCenteredString(Graphics g, String text, int y, Font font, Color color) {
+        g.setFont(font);
+        g.setColor(color);
+        FontMetrics fm = g.getFontMetrics(font);
+        int x = (getWidth() - fm.stringWidth(text)) / 2;
+        g.drawString(text, x, y);
+    }
+
+    /*
+     * Draws an image scaled to fit inside a box of the given size, centered on
+     * the point (cx, cy). Does nothing if the image is missing.
+     */
+    private void drawFitCentered(Graphics g, BufferedImage img, int cx, int cy, int box) {
+        if (img == null) {
+            return;
+        }
+        int iw = img.getWidth();
+        int ih = img.getHeight();
+        double scale = Math.min((double) box / iw, (double) box / ih);
+        int drawW = (int) (iw * scale);
+        int drawH = (int) (ih * scale);
+        g.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH, null);
     }
 }

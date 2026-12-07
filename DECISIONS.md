@@ -1,6 +1,6 @@
 # CS180 Project 5 — Maze Adventure
 
-**Name:** [Your full name]
+**Name:** Himank Yadav
 
 ## Game Overview
 
@@ -57,6 +57,51 @@ To be completed after the game features have been implemented and verified.
 **Verified by:** I ran the program and visually inspected the maze. The game displayed brown walls and tan paths inside the window.
 
 **Went wrong:** The maze rendered successfully, although the initial window appeared to clip part of the bottom of the maze. This is something to address when implementing player movement.
+
+## Entry 3 — Player Movement and Wall Collisions
+
+Prompt(s): I asked Zoo Code to add a playable character to my maze game using the arrow keys. I also asked it to prevent the player from moving through walls or outside the maze and fix the window clipping issue.
+Result:  ACCEPTED. Zoo update the gamelogic.java to store the player row and column. It added a moveplay() method that checks whether the next position was withinz the maze and it is a walkable path. Game panel.java was updated with a KeyListener to handle arrow key inputs.
+Verified by: I reviewed the movement conditions and ran the game so I could inspect the players movement. The movement logic checks the next tile before changing the players position.
+Went wrong: The previous window used frame.setSize(), which would cause part of the to be clipped because the window dimensions would include a title bar and border. Zoo replaced the frame.pack() allowed the window to fit the panel properly.
+Entry 4 — Player Sprite and Animation
+Prompt(s): I asked Zoo Code to replace the character drawn using rectangles and circles with my downloaded player.png sprite. I wanted it to display an individual character frame instead of the entire sprite sheet and add a simple walking animation.
+Result: It accepted. Zoo modified GamePane.java so it could load the player image using ImageIO and Buffered Image. The spire shet had dimensiosn of 240x488 pixels. Zoo used getSubimage() so it could extract frames and alternate between two frames when player could move.
+Verified by: Zoo successfully compiled the Java files and performed an offscreen rendering test. I reviewed the image-loading and animation code to understand how individual frames were extracted and displayed inside the maze.
+Went wrong: The downloaded player image had many animation frames than single character image. This drew the entire image which would not work correctly. Zoo did this by extracting frames and scaling them to fit inside the maze.
+Additional Entries
+Further entries will cover collectibles, enemy movement, levels, game screens, undo functionality and JUnit testing.
+
+## Entry 4 — Collectibles, Scoring and Exit Door
+
+**Prompt(s):** I asked Zoo Code to add coins, a key and an exit door using the images that I downloaded. Each coin should increase the score by 10, and the player should only be able to complete the level after collecting the key.
+
+**Result:** Accepted. Zoo updated gamelogic so it could store the coin positions where it can use arrays and boolean varaibles. It also added methods so it could check wheter the player collected item or reach the exit. Gamepanel.java it was updated to show image and status bar showing score and key status.
+
+
+**Verified by:** Zoo compiled the program and performed a temporary BFS test to check whether the collectibles and exit were reachable. It also tested whether the exit remained locked without the key and whether collecting coins increased the score correctly.
+
+**Went wrong:** Adding a status bar required additional space above the maze. Zoo increased the preferred panel height from 600 to 640 pixels so that the maze would not be clipped.
+
+## Entry 6 — Enemy Movement and Lives
+
+**Prompt(s):** I asked Zoo Code to implement two different types of enemies using slime.png and ghost.png. I wanted the slime to patrol a corridor while the ghost attempted to follow the player. I also requested three lives and a game-over condition.
+
+Result: ACCPETED. Zoo addded seperate movement rules for both enemies. The slime reveres direction when it reaches a wall, while the ghost would attempt to move toward a player position. Enemy collisions would remove one life and reset the character to their position without restting or score.
+
+Verified by: Zoo compiled the game and reported testing enemy movement, collisions, animation, life reduction and the game-over condition. Its tests also confirmed that collected coins and score were preserved after a collision.
+
+## Entry 7 — Multiple Levels, Difficulty Balancing and Game Flow
+
+After balancing the enemy difficulty, I asked Zoo code to add a title screen so it could seperate winning and losing screens and a way to restart the game.
+
+
+Zoo added a boolean called started to control whether the game has begun. It also added a restart() method that resets the score, lives, level, collectibles, player position and enemy positions.
+
+The title screen displays the instructions and existing character images. The player presses ENTER to start and R to restart after winning or losing.
+
+Zoo also reported of passing all 22 verificaiton checks so it could include testing whether movement was blocked on the title screen and to restart correctly reset the game state. It also performed an offscreen rendering tests for the title, gameplay and ending screens.
+Zoo reported passing all 22 verification checks, including testing whether movement was blocked on the title screen and whether restarting correctly reset the game state. It also performed offscreen rendering tests for the title, gameplay and ending screens.
 
 ## Additional Entries
 
