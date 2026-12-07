@@ -37,3 +37,13 @@ I asked zoo code to reduce the movement speed of both enemies while keeping the 
 
 Reducing the movement was not enough to solve entire proble. Zoo found through verification the original slime placement created a forced collision area. It changed the column from slime from 8 to 13.
 
+After balancing the enemy difficulty, I asleo worked on completing the overall flow by adding a title screen and restart functionability. THis required to keep track whether the player  had starter won or lost a game. I learned that restarting involved more than reseting player position because score lives and coins and enemies level must return to their orignal states.
+
+## Extra Feature — Undo State Storage
+For my extra, I decided to use a stack because i wanted to connect with the dynamic data structure unit from CS180. I seperated the undo feature into two parts: storing the previous game states and restoring those states.
+
+One important concept during the implementation was the diffence between copying an array and copying the reference. The saved game states need copies of the coin array so that it changes in the current game and do not affect previous states.
+
+This helped me understand how stacks can be used for practical applications such as undo systems and storing previous actions.
+
+

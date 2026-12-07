@@ -1,3 +1,5 @@
+import java.util.Stack;
+
 /**
  * GameLogic class
  * Stores the maze layouts as 2D integer arrays (one per level).
@@ -117,9 +119,15 @@ public class GameLogic {
     private int[] ghostRowByLevel;
     private int[] ghostColByLevel;
 
+    // Undo history: a snapshot of the game is pushed before every successful
+    // player move. Restoring is not implemented yet; for now the stack only
+    // stores states. It is cleared whenever the level changes.
+    private Stack<GameState> undoStack;
+
     // Constructor builds the mazes and starts the first level
     public GameLogic() {
         buildMazes();
+        undoStack = new Stack<GameState>();
 
         // Where the coins, key and exit go on each level
         coinRowsByLevel = new int[][] {
@@ -257,6 +265,10 @@ public class GameLogic {
      * over from one level to the next.
      */
     private void loadLevel(int level) {
+        // Undo only works within one level, so clear the history whenever the
+        // level changes (this also covers skipping, advancing and restarting).
+        undoStack.clear();
+
         currentLevel = level;
         maze = mazes[level];
 
@@ -439,6 +451,27 @@ public class GameLogic {
     }
 
     /*
+     * Pushes a snapshot of the current game onto the undo stack. It copies the
+     * coin-active flags so the saved state does not share the live array.
+     */
+    private void saveState() {
+        GameState state = new GameState(
+                playerRow, playerCol,
+                slimeRow, slimeCol, slimeDir, slimeFrame,
+                ghostRow, ghostCol,
+                score, lives,
+                coinActive, keyCollected,
+                moveCount, currentLevel,
+                gameOver, gameWon);
+        undoStack.push(state);
+    }
+
+    // Returns how many states are stored on the undo stack (for testing)
+    public int getUndoCount() {
+        return undoStack.size();
+    }
+
+    /*
      * Moves the player by one tile in the given direction.
      * dRow and dCol are the row/column changes (for example, -1, 0, or 1).
      * The move is ignored if it would hit a wall or leave the maze, and it is
@@ -457,6 +490,10 @@ public class GameLogic {
         // Check the new position is inside the maze and not a wall
         if (newRow >= 0 && newRow < ROWS && newCol >= 0 && newCol < COLS) {
             if (maze[newRow][newCol] == PATH) {
+                // The move is valid, so save the current state for undo before
+                // anything changes. Blocked (wall/out-of-bounds) moves save nothing.
+                saveState();
+
                 playerRow = newRow;
                 playerCol = newCol;
                 checkPickups();
