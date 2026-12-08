@@ -132,6 +132,13 @@ The undo feature also allows the player to recover from a game-over condition if
 **Went wrong / precautions**: Restoring only the playler position would create inconsistencies with the score, and enemy positions. To prevent this the implementation restored the entire relevant game state. The coin array is copied so it could prevent changes to  previous snapshots.
 This completed both decomposition steps for my extra feature: storing previous states and restoring previous states using a stack.
 
+JUnit Verification — Initial Tests: I encountered an issue where VS code would not recognize the Junit imports. I downloaded the JUnited standalone JAR file and compiled the Java Files using the classpath option in PowerShell.
+
+I then ran the Junit test suite, so all 7 tests passed with 0 failures in 81 millieconds. These tests verified the initial score, lives, level and key status, coin status, empty undo stack and handling of an empty undo operation.
+
+More tests will be added to verify player movement, wall collisions, restart functionality and restore of previous game states.
+
+
 
 
 ## Additional Entries

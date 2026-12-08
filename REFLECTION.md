@@ -54,5 +54,13 @@ I learned that an undo feature would require restoring more than just the player
 Zoo reported passing 26 verification checks, including restoring collected coins, recovering lost lives and making surely to safely handle an empty stack.
 This feature helped me apply the LIFO principle that I learned during the dynamic data structures unit in CS180 to an actual game.
 
+## Final JUnit Testing
+During the final testing stage, I ran 16 JUnit tests to verify the game logic and my undo feature.
+I encountered the Java runtime configuration issue again because opening a new PowerShell window restored the previous PATH configuration. Even though the code compiled successfully, JUnit could not discover the tests.
+I found that Java runtime configuration issue again because it opened a new powershell window which restored the previous path config. Even though the code compiled successfully, Junit could not discover the tests. 
+
+After correcting the Java runtime version, all of my 16 tests passed with 0 fails. This made me reinforce the importance of checking development environment before assuming that there is error caused by the program itself. It showed me how permanent unit tests can help verify existing features and continue working after new function is added.
+
+
 
 
