@@ -36,7 +36,21 @@ The feature will be tested by checking whether previous positions and relevant g
 
 ## Grader Tour
 
-To be completed after the game features have been implemented and verified.
+## Grader Tour
+
+1. Run the game and press ENTER on the title screen.
+2. Use the arrow keys to navigate through the maze.
+3. Attempt to move into a wall to demonstrate collision detection.
+4. Collect coins to increase the score by 10 points each.
+5. Collect the key before reaching the exit door.
+6. Observe the slime patrolling and the ghost chasing the player.
+7. Observe the score, lives, level, key status and undo counter in the status bar.
+8. Press U after moving to demonstrate the undo feature. Undo restores the previous game state, including collected coins and score.
+9. Press N to skip to the next level for demonstration purposes. There are three levels with different maze layouts and enemy movement speeds.
+10. Complete all three levels to reach the winning screen, or lose all three lives to reach the game-over screen.
+11. Press R on an ending screen to restart the game.
+
+Undo history is cleared when changing levels or restarting. Undo can also recover a previous state after game over but cannot be used after winning.
 
 ## Entry 1 — Creating the Game Window
 
@@ -137,6 +151,12 @@ JUnit Verification — Initial Tests: I encountered an issue where VS code would
 I then ran the Junit test suite, so all 7 tests passed with 0 failures in 81 millieconds. These tests verified the initial score, lives, level and key status, coin status, empty undo stack and handling of an empty undo operation.
 
 More tests will be added to verify player movement, wall collisions, restart functionality and restore of previous game states.
+
+**JUnit Verification** — Final Results
+
+I created GameLogicTests.java where it contained 16 Junit tests to verify my game logic. Six of these tests cover my extra feature, undo history, restore player movement, multiple consecutive undo, block movements, restore collected coins and score.
+First my 7 sevent tests passed successfully. After adding the remaining 9 tests I found a issue where my Junit reported 0 tests found. I discovered that my compiler was using Java 25 while my runtime was java 28.
+ I corrected the Path Configuration in powershell so that the compiler and run time used same java version.
 
 
 
