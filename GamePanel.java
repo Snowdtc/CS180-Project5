@@ -131,11 +131,16 @@ public class GamePanel extends JPanel {
             return;
         }
 
-        // On an ending screen, only R does anything (it restarts the game).
+        // On an ending screen, R restarts and U undoes the last move (only
+        // when previous states are available). Undo is blocked after a win,
+        // which undo() itself handles, and is blocked on the title screen.
         if (logic.isGameOver() || logic.isGameWon()) {
             if (keyCode == KeyEvent.VK_R) {
                 logic.restart();
                 animFrame = 0;   // reset the walk animation on a new run
+                repaint();
+            } else if (keyCode == KeyEvent.VK_U) {
+                logic.undo();
                 repaint();
             }
             return;
@@ -155,6 +160,11 @@ public class GamePanel extends JPanel {
         } else if (keyCode == KeyEvent.VK_N) {
             // N skips forward to the next level (for demonstration)
             logic.skipLevel();
+            repaint();
+            return;
+        } else if (keyCode == KeyEvent.VK_U) {
+            // U rolls back the most recent saved turn (if any is available)
+            logic.undo();
             repaint();
             return;
         }
@@ -276,10 +286,12 @@ public class GamePanel extends JPanel {
         String scoreText = "Score: " + logic.getScore();
         String keyText = logic.isKeyCollected() ? "Key: got it" : "Key: none";
         String livesText = "Lives: " + logic.getLives();
+        String undoText = "Undo: " + logic.getUndoCount();
         g.drawString(levelText, 10, 26);
         g.drawString(scoreText, 130, 26);
         g.drawString(keyText, 270, 26);
         g.drawString(livesText, 420, 26);
+        g.drawString(undoText, 520, 26);
 
         // Status message on the right side
         if (logic.isGameOver()) {
@@ -385,6 +397,7 @@ public class GamePanel extends JPanel {
         drawCenteredString(g, "You have three lives", line + gap * 3, body, PATH_COLOR);
         drawCenteredString(g, "Objective: clear all three levels to win", line + gap * 4, body, PATH_COLOR);
         drawCenteredString(g, "Tip: press N to skip a level", line + gap * 5, body, PATH_COLOR);
+        drawCenteredString(g, "Press U to undo your last move", line + gap * 6, body, PATH_COLOR);
 
         // Start prompt
         drawCenteredString(g, "Press ENTER to start", 490,

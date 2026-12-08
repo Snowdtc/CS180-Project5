@@ -46,4 +46,13 @@ One important concept during the implementation was the diffence between copying
 
 This helped me understand how stacks can be used for practical applications such as undo systems and storing previous actions.
 
+After adding the storage of previous game states, I completed the undo feature so it could restore the most recent state where it would use pop() method.
+I learned that an undo feature requires restoring more than just the player's position. The score, lives, enemies and collected items also need to be restored so that the game remains consistent.
+
+I learned that an undo feature would require restoring more than just the player position. I would require the score, lives, enemies, collected items also to be restored so that  the game remains consistent.
+
+Zoo reported passing 26 verification checks, including restoring collected coins, recovering lost lives and making surely to safely handle an empty stack.
+This feature helped me apply the LIFO principle that I learned during the dynamic data structures unit in CS180 to an actual game.
+
+
 

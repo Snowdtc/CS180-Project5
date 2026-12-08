@@ -101,7 +101,38 @@ Zoo added a boolean called started to control whether the game has begun. It als
 The title screen displays the instructions and existing character images. The player presses ENTER to start and R to restart after winning or losing.
 
 Zoo also reported of passing all 22 verificaiton checks so it could include testing whether movement was blocked on the title screen and to restart correctly reset the game state. It also performed an offscreen rendering tests for the title, gameplay and ending screens.
+
 Zoo reported passing all 22 verification checks, including testing whether movement was blocked on the title screen and whether restarting correctly reset the game state. It also performed offscreen rendering tests for the title, gameplay and ending screens.
+
+## Entry 8 — Undo Feature Using a Stack
+
+**Prompt(s):** I asked Zoo Code to begin implementing my extra feature using a stack. I wanted to store the previous game state before every successful player movement without implementing the actual undo control yet.
+
+**Result:** It accepeted. Zoo created gamestate.java so it could store player position, enemy position, score lives and collect items, it also addded a stack of gamestate object in game logic.
+
+The saveState() method pushes a snapshot onto the stack before a successful movement. Blocked movements do not create a new snapshot.
+
+**Verified by:** Zoo showed this by passing all 11 verification checks. These included that it was checking that succesfful movements added states to the stack, it blocked movement did not add states, and restarting or chang levels cleared at the undo history.
+
+
+**Potential issue addressed:**  One important part of storing the game state was copying the coinActive array instead of storing a reference to the orginal array. If both objects shared the same array, it would collect coin and could also modify and previosly saved state. Zoo created indepedent copies of the array to prevent this problem
+
+The next step is to implement restoring previous game states using the pop() method and connecting the undo feature to the U key.
+
+**Part 2 — Restoring Previous Game States**
+
+**Prompt(s):** I asked Zoo code to complete the undo feature by implementing an undo() method that gets the recent game state using the pop() method. I also requested that the U key as the undo control and undo counter in the status bar.
+
+**Result**: Accepted. Zoo implemented undo() in GameLogic.java and it updated the GamePanel.java to handle the U key. The method gets the player position, enemy positions, score,, lives and movement counter and the game conditions.
+
+The undo feature also allows the player to recover from a game-over condition if previous states are available. Undo is disabled after winning, and the history is cleared when restarting or changing levels.
+
+**Verified by**: Zoo reported that it passed all 26 behavior checks. These checks showed that undo restores all the collected coins, it removes the points, restore key and recovers lost lives.
+
+**Went wrong / precautions**: Restoring only the playler position would create inconsistencies with the score, and enemy positions. To prevent this the implementation restored the entire relevant game state. The coin array is copied so it could prevent changes to  previous snapshots.
+This completed both decomposition steps for my extra feature: storing previous states and restoring previous states using a stack.
+
+
 
 ## Additional Entries
 

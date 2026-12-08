@@ -466,9 +466,55 @@ public class GameLogic {
         undoStack.push(state);
     }
 
-    // Returns how many states are stored on the undo stack (for testing)
+    // Returns how many states are stored on the undo stack (for testing and
+    // for showing in the status bar)
     public int getUndoCount() {
         return undoStack.size();
+    }
+
+    /*
+     * Rolls the game back one turn. If any saved states exist, the most
+     * recent one is popped and every field that changes during a turn is
+     * restored from it. Undoing never pushes a new state. After winning,
+     * undo is disabled so the win cannot be undone.
+     */
+    public void undo() {
+        // Do not allow undoing after the game has been won.
+        if (gameWon) {
+            return;
+        }
+        // Nothing to roll back if the stack is empty.
+        if (undoStack.isEmpty()) {
+            return;
+        }
+
+        // Take the most recent snapshot off the stack.
+        GameState state = undoStack.pop();
+
+        // Restore every field that was saved with the snapshot.
+        playerRow = state.getPlayerRow();
+        playerCol = state.getPlayerCol();
+        slimeRow = state.getSlimeRow();
+        slimeCol = state.getSlimeCol();
+        slimeDir = state.getSlimeDir();
+        slimeFrame = state.getSlimeFrame();
+        ghostRow = state.getGhostRow();
+        ghostCol = state.getGhostCol();
+        score = state.getScore();
+        lives = state.getLives();
+        keyCollected = state.isKeyCollected();
+        moveCount = state.getMoveCount();
+        gameOver = state.isGameOver();
+        gameWon = state.isGameWon();
+
+        // The getter returns a fresh copy, so it is safe to assign directly
+        // (the live array and the snapshot do not share a reference).
+        coinActive = state.getCoinActive();
+
+        // If the level reference somehow differed, keep it in sync with the
+        // maze and exit/key/coin placement arrays for that level.
+        currentLevel = state.getCurrentLevel();
+        maze = mazes[currentLevel];
     }
 
     /*
